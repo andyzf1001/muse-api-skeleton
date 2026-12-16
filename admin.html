@@ -34,7 +34,7 @@ th{color:#9ca3af;font-weight:normal}
 <body>
 <div class="wrap">
 <h1>muse-api 骨架管理</h1>
-<div class="sub">骨架测试版，未导号。多用户管理：每人独立配置与调用 key，账号 cookie/session 自己填、加密存、不回显。注册为邀请制。</div>
+<div class="sub">骨架测试版，未导号。多用户管理：每人独立配置与调用 key，账号 cookie/session 自己填、加密存、不回显。注册为邀请制。 <a href="/chat" style="color:#93c5fd">打开聊天页 →</a></div>
 
 <div class="card hidden" id="bootstrapCard">
 <h2>首次初始化管理员</h2>
@@ -106,6 +106,24 @@ th{color:#9ca3af;font-weight:normal}
 </div>
 
 <div class="card">
+<h2>供其他 API / 客户端调用（OpenAI 兼容配置）</h2>
+<div class="row"><span class="k">Base URL</span><span id="cfgBaseUrl"></span></div>
+<div class="row"><span class="k">Model</span><span id="cfgModelName"></span></div>
+<div class="row"><span class="k">API Key</span><span id="cfgKeyState"></span></div>
+<div>
+<button class="ghost" onclick="copyText(baseUrl(),'Base URL')">复制 Base URL</button>
+<button class="ghost" onclick="copyText(myModel,'Model')">复制 Model</button>
+<button class="ghost" onclick="copyText(configJson(),'配置 JSON')">复制配置 JSON</button>
+<button class="ghost" onclick="copyText(snippet('curl'),'curl 示例')">复制 curl 示例</button>
+<button class="ghost" onclick="copyText(snippet('python'),'Python 示例')">复制 Python 示例</button>
+<button class="ghost" onclick="copyText(snippet('js'),'JS 示例')">复制 JS 示例</button>
+</div>
+<label>配置预览（key 只在注册/重置后本次显示完整值，其余为占位符，填入你保存的 key）</label>
+<textarea id="cfgPreview" rows="9" readonly></textarea>
+<div class="msg" id="copyMsg"></div>
+</div>
+
+<div class="card">
 <h2>接口测试</h2>
 <label>发一条消息（走我的驱动配置）</label>
 <input id="testInput" value="你好，测试一下">
@@ -144,6 +162,37 @@ th{color:#9ca3af;font-weight:normal}
 </div>
 <script>
 let me = null;
+let myModel = 'muse-skeleton';
+let myKeyPrefix = '';
+let lastApiKey = ''; // full key only in memory right after register/reset, never persisted
+function baseUrl(){ return location.origin + '/v1'; }
+function keyForSnippet(){ return lastApiKey || '你的API_KEY'; }
+function configJson(){
+  return JSON.stringify({base_url: baseUrl(), api_key: keyForSnippet(), model: myModel}, null, 2);
+}
+function snippet(kind){
+  const b = baseUrl(), k = keyForSnippet(), m = myModel;
+  if (kind === 'curl') return 'curl ' + b + '/chat/completions \\\n  -H "Authorization: Bearer ' + k + '" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"model":"' + m + '","messages":[{"role":"user","content":"你好"}]}\'';
+  if (kind === 'python') return 'from openai import OpenAI\n\nclient = OpenAI(base_url="' + b + '", api_key="' + k + '")\nresp = client.chat.completions.create(\n    model="' + m + '",\n    messages=[{"role": "user", "content": "你好"}],\n)\nprint(resp.choices[0].message.content)';
+  return 'import OpenAI from "openai";\n\nconst client = new OpenAI({ baseURL: "' + b + '", apiKey: "' + k + '" });\nconst resp = await client.chat.completions.create({\n  model: "' + m + '",\n  messages: [{ role: "user", content: "你好" }],\n});\nconsole.log(resp.choices[0].message.content);';
+}
+async function copyText(text, label){
+  try{ await navigator.clipboard.writeText(text); $('copyMsg').textContent = '已复制' + label + '。'; }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+    $('copyMsg').textContent = '已复制' + label + '。';
+  }
+}
+function refreshCallConfig(){
+  $('cfgBaseUrl').textContent = baseUrl();
+  $('cfgModelName').textContent = myModel;
+  $('cfgKeyState').textContent = lastApiKey
+    ? (lastApiKey.slice(0,12) + '…（本次完整值已填入下方配置）')
+    : ((myKeyPrefix ? myKeyPrefix + '…' : '未设置') + '（完整值只在注册/重置时显示一次）');
+  $('cfgPreview').value = configJson() + '\n\n# curl\n' + snippet('curl');
+}
 async function api(path, opts) {
   const r = await fetch(path, Object.assign({headers:{'content-type':'application/json'}}, opts||{}));
   const data = await r.json().catch(()=>({}));
@@ -177,6 +226,7 @@ async function register(){
   try{
     const d = await api('/admin/api/register',{method:'POST',body:JSON.stringify({
       invite:$('regInvite').value.trim(), username:$('regUser').value.trim(), password:$('regPass').value})});
+    lastApiKey = d.apiKey;
     enterMain();
     $('keyMsg').textContent='注册成功，你的调用 API Key（只显示这一次，请保存）：\n'+d.apiKey;
   }catch(e){ $('authMsg').textContent='注册失败：'+e.message; }
@@ -205,6 +255,9 @@ async function loadMe(){
   $('cfgModel').value = c.model || '';
   $('cfgDriver').value = c.driver || 'mock';
   $('keyPrefix').textContent = c.apiKeyPrefix ? c.apiKeyPrefix + '…' : '未设置';
+  myModel = c.model || 'muse-skeleton';
+  myKeyPrefix = c.apiKeyPrefix || '';
+  refreshCallConfig();
   $('adminSection').classList.toggle('hidden', me.role!=='admin');
   if (me.role==='admin') loadAdmin();
 }
@@ -229,6 +282,7 @@ async function resetKey(){
   if(!confirm('重置后旧 key 立即失效，确定？')) return;
   try{
     const d = await api('/admin/api/me/reset-key',{method:'POST',body:'{}'});
+    lastApiKey = d.apiKey;
     $('keyMsg').textContent='新 API Key（只显示这一次，请保存）：\n'+d.apiKey;
     loadMe();
   }catch(e){ $('keyMsg').textContent='重置失败：'+e.message; }

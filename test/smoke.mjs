@@ -113,6 +113,23 @@ try {
   check('bad call key 401', (await chat('sk-muse-wrong', 'hi')).status === 401);
   const stream = await chat(user2Key, '流式', { stream: true });
   check('stream SSE', stream.text.includes('chat.completion.chunk') && stream.text.includes('[DONE]'));
+
+  // Chat page + session streaming chat + admin config copy UI
+  const chatPage = await (await fetch(base + '/chat')).text();
+  check('chat page served with token import',
+    chatPage.includes('导入 Token') && chatPage.includes('muse-chat-token') && chatPage.includes('新建会话'));
+  const adminPage = await (await fetch(base + '/admin')).text();
+  check('admin config copy UI',
+    adminPage.includes('供其他 API') && adminPage.includes('复制配置 JSON') && adminPage.includes('snippet'));
+  const sessChat = await call('POST', '/admin/api/me/chat', {
+    cookie: user2Cookie,
+    body: { messages: [{ role: 'user', content: '会话聊天' }], stream: true },
+  });
+  check('session chat SSE + user tag',
+    sessChat.status === 200 && sessChat.text.includes('[用户: user2]') && sessChat.text.includes('[DONE]'));
+  check('session chat without login 401',
+    (await call('POST', '/admin/api/me/chat',
+      { body: { messages: [{ role: 'user', content: 'hi' }] } })).status === 401);
   check('bad body 400', (await call('POST', '/v1/chat/completions',
     { bearer: user2Key, body: { messages: [] } })).status === 400);
 

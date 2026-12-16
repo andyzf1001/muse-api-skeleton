@@ -1,6 +1,6 @@
 // Mock driver: no account, no login, no external calls.
 // Returns a clear notice plus an echo of the last user message so that
-// clients (e.g. AI Chat custom provider) can verify connectivity end to end.
+// OpenAI-compatible clients can verify connectivity end to end.
 // The calling username is included so multi-user routing/isolation can be
 // verified from the reply itself.
 export class MockDriver {

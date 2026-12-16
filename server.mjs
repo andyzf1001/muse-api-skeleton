@@ -292,6 +292,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(html);
     }
 
+    if (url.pathname === '/chat' || url.pathname === '/chat/') {
+      const html = fs.readFileSync(path.join(here, 'chat.html'), 'utf8');
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      return res.end(html);
+    }
+
     if (url.pathname.startsWith('/admin/api/')) {
       const p = url.pathname;
 
@@ -432,6 +438,53 @@ const server = http.createServer(async (req, res) => {
           return apiError(res, 503, String(err.message || err), 'driver_error');
         }
         return sendJson(res, 200, { ok: true, content });
+      }
+
+      // Session-authenticated streaming chat for the /chat page (same SSE
+      // chunk shape as /v1/chat/completions, no call key needed).
+      if (req.method === 'POST' && p === '/admin/api/me/chat') {
+        const payload = await readJson(req);
+        if (!payload) return apiError(res, 400, 'invalid JSON body');
+        const messages = payload.messages;
+        if (!Array.isArray(messages) || messages.length === 0) {
+          return apiError(res, 400, 'messages must be a non-empty array');
+        }
+        if (rateLimited(me)) return apiError(res, 429, 'rate limit exceeded', 'rate_limit_error');
+        const cfg = q.configByUser.get(me.id);
+        const model = payload.model || cfg?.model || DEFAULT_MODEL;
+        const driver = createDriver(cfg?.driver || 'mock');
+        const id = 'chatcmpl-' + crypto.randomBytes(12).toString('hex');
+        const created = Math.floor(Date.now() / 1000);
+        q.incCalls.run(me.id);
+        res.writeHead(200, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-cache',
+          connection: 'keep-alive',
+        });
+        const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+        send({
+          id, object: 'chat.completion.chunk', created, model,
+          choices: [{ index: 0, delta: { role: 'assistant' }, finish_reason: null }],
+        });
+        try {
+          for await (const chunk of driver.chat(messages, {
+            user: me.username,
+            accountConfigured: Boolean(cfg && (cfg.cookie_enc || cfg.session_enc)),
+          })) {
+            send({
+              id, object: 'chat.completion.chunk', created, model,
+              choices: [{ index: 0, delta: { content: chunk }, finish_reason: null }],
+            });
+          }
+        } catch (err) {
+          send({ error: { message: String(err.message || err), type: 'driver_error' } });
+        }
+        send({
+          id, object: 'chat.completion.chunk', created, model,
+          choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
+        });
+        res.write('data: [DONE]\n\n');
+        return res.end();
       }
 
       // ----- admin only -----
