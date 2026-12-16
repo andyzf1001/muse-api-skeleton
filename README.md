@@ -14,6 +14,18 @@
 > - 若将来有人实现浏览器驱动去逆向网页版：上游改版即可能失效，账号有
 >   **封号风险**，只能用小号测试，绝不上主账号；优先使用官方 API。
 
+## 测试实例
+
+有一个公开的测试实例（邀请制注册，mock 驱动，未导号）：
+
+- 服务地址：https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech
+- 聊天页：https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/chat
+- 管理页：https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/admin
+- API Base URL：https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/v1
+
+测试实例仅供体验接口与页面，注册需要邀请码；不要在上面存放任何
+真实账号的 cookie/session 或重要数据，实例可能随时重置或离线。
+
 ## 功能
 
 - **OpenAI 兼容接口**：`GET /v1/models`、`POST /v1/chat/completions`
