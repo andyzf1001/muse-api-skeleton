@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>muse-api 骨架 · 管理</title>
+<style>
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#111827;color:#e5e7eb}
+.wrap{max-width:820px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:20px;margin:8px 0 4px}.sub{color:#9ca3af;font-size:13px;margin-bottom:16px}
+.card{background:#1f2937;border:1px solid #374151;border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 12px}
+label{display:block;font-size:13px;color:#9ca3af;margin:10px 0 4px}
+input,select,textarea{width:100%;box-sizing:border-box;background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:9px 10px;font-size:14px}
+button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;margin:12px 8px 0 0}
+button.ghost{background:#374151}
+button.danger{background:#991b1b}
+button.small{padding:4px 10px;font-size:12px;margin:0 4px 0 0}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #374151;font-size:14px}
+.row:last-child{border-bottom:0}.k{color:#9ca3af}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#065f46;color:#a7f3d0}
+.badge.warn{background:#92400e;color:#fde68a}
+.badge.off{background:#7f1d1d;color:#fecaca}
+#out{white-space:pre-wrap;background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;min-height:60px;font-size:14px;margin-top:10px}
+.msg{font-size:13px;margin-top:8px;color:#93c5fd;white-space:pre-wrap;word-break:break-all}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #374151;vertical-align:top}
+th{color:#9ca3af;font-weight:normal}
+.rateInput{width:64px;display:inline-block;padding:4px 6px}
+.tabs button{background:#374151}.tabs button.on{background:#2563eb}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>muse-api 骨架管理</h1>
+<div class="sub">骨架测试版，未导号。多用户管理：每人独立配置与调用 key，账号 cookie/session 自己填、加密存、不回显。注册为邀请制。</div>
+
+<div class="card hidden" id="bootstrapCard">
+<h2>首次初始化管理员</h2>
+<label>部署 Key（key.txt 里的现有 key）</label>
+<input type="password" id="bootKey" autocomplete="off">
+<label>管理员用户名</label>
+<input id="bootUser" autocomplete="username">
+<label>管理员密码（至少 8 位）</label>
+<input type="password" id="bootPass" autocomplete="new-password">
+<button onclick="bootstrap()">创建管理员</button>
+<div class="msg" id="bootMsg"></div>
+</div>
+
+<div class="card hidden" id="authCard">
+<div class="tabs">
+<button id="tabLogin" class="on" onclick="showAuth('login')">登录</button>
+<button id="tabRegister" onclick="showAuth('register')">邀请码注册</button>
+</div>
+<div id="loginForm">
+<label>用户名</label>
+<input id="loginUser" autocomplete="username">
+<label>密码</label>
+<input type="password" id="loginPass" autocomplete="current-password">
+<button onclick="login()">登录</button>
+</div>
+<div id="registerForm" class="hidden">
+<label>邀请码</label>
+<input id="regInvite" autocomplete="off">
+<label>用户名（3-32 位字母/数字/._-）</label>
+<input id="regUser" autocomplete="username">
+<label>密码（至少 8 位）</label>
+<input type="password" id="regPass" autocomplete="new-password">
+<button onclick="register()">注册</button>
+</div>
+<div class="msg" id="authMsg"></div>
+</div>
+
+<div id="main" class="hidden">
+<div class="card">
+<h2>我的状态</h2>
+<div id="status"></div>
+<button class="ghost" onclick="loadMe()">刷新</button>
+<button class="ghost" onclick="logout()">退出登录</button>
+</div>
+
+<div class="card">
+<h2>我的配置</h2>
+<label>模型名（model id）</label>
+<input id="cfgModel" placeholder="muse-skeleton">
+<label>驱动</label>
+<select id="cfgDriver">
+<option value="mock">mock（模拟回复，未导号）</option>
+<option value="browser">browser（占位，未实现）</option>
+</select>
+<label>账号 Cookie（自己填，留空不改，加密存不回显）</label>
+<textarea id="cfgCookie" rows="3" placeholder="以后导号时粘贴到这里"></textarea>
+<label>账号 Session（自己填，留空不改，加密存不回显）</label>
+<textarea id="cfgSession" rows="2" placeholder="以后导号时粘贴到这里"></textarea>
+<button onclick="saveConfig()">保存配置</button>
+<button class="ghost" onclick="clearAccount()">清除已存 cookie/session</button>
+<div class="msg" id="cfgMsg"></div>
+</div>
+
+<div class="card">
+<h2>我的调用 API Key</h2>
+<div class="row"><span class="k">当前 key 前缀</span><span id="keyPrefix"></span></div>
+<button class="danger" onclick="resetKey()">重置 key（旧 key 立即失效）</button>
+<div class="msg" id="keyMsg"></div>
+</div>
+
+<div class="card">
+<h2>接口测试</h2>
+<label>发一条消息（走我的驱动配置）</label>
+<input id="testInput" value="你好，测试一下">
+<button onclick="testChat()">发送</button>
+<div id="out"></div>
+</div>
+
+<div class="card">
+<h2>修改密码</h2>
+<label>原密码</label>
+<input type="password" id="oldPass" autocomplete="current-password">
+<label>新密码（至少 8 位）</label>
+<input type="password" id="newPass" autocomplete="new-password">
+<button onclick="changePassword()">修改密码</button>
+<div class="msg" id="passMsg"></div>
+</div>
+
+<div id="adminSection" class="hidden">
+<div class="card">
+<h2>管理员 · 全局状态</h2>
+<div id="adminStatus"></div>
+<button class="ghost" onclick="loadAdmin()">刷新</button>
+</div>
+<div class="card">
+<h2>管理员 · 邀请码</h2>
+<button onclick="createInvite()">生成邀请码（7 天有效）</button>
+<div class="msg" id="inviteMsg"></div>
+<div id="inviteList"></div>
+</div>
+<div class="card">
+<h2>管理员 · 用户列表</h2>
+<div id="userList"></div>
+</div>
+</div>
+</div>
+</div>
+<script>
+let me = null;
+async function api(path, opts) {
+  const r = await fetch(path, Object.assign({headers:{'content-type':'application/json'}}, opts||{}));
+  const data = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(data.error && data.error.message || ('HTTP '+r.status));
+  return data;
+}
+const $ = (id) => document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function showAuth(which){
+  $('loginForm').classList.toggle('hidden', which!=='login');
+  $('registerForm').classList.toggle('hidden', which!=='register');
+  $('tabLogin').classList.toggle('on', which==='login');
+  $('tabRegister').classList.toggle('on', which==='register');
+}
+async function bootstrap(){
+  try{
+    await api('/admin/api/bootstrap',{method:'POST',body:JSON.stringify({
+      key:$('bootKey').value, username:$('bootUser').value.trim(), password:$('bootPass').value})});
+    enterMain();
+  }catch(e){ $('bootMsg').textContent='初始化失败：'+e.message; }
+}
+async function login(){
+  try{
+    await api('/admin/api/login',{method:'POST',body:JSON.stringify({
+      username:$('loginUser').value.trim(), password:$('loginPass').value})});
+    enterMain();
+  }catch(e){ $('authMsg').textContent='登录失败：'+e.message; }
+}
+async function register(){
+  try{
+    const d = await api('/admin/api/register',{method:'POST',body:JSON.stringify({
+      invite:$('regInvite').value.trim(), username:$('regUser').value.trim(), password:$('regPass').value})});
+    enterMain();
+    $('keyMsg').textContent='注册成功，你的调用 API Key（只显示这一次，请保存）：\n'+d.apiKey;
+  }catch(e){ $('authMsg').textContent='注册失败：'+e.message; }
+}
+async function logout(){ await api('/admin/api/logout',{method:'POST',body:'{}'}).catch(()=>{}); location.reload(); }
+
+async function enterMain(){
+  $('bootstrapCard').classList.add('hidden');
+  $('authCard').classList.add('hidden');
+  $('main').classList.remove('hidden');
+  await loadMe();
+}
+async function loadMe(){
+  const d = await api('/admin/api/me');
+  me = d.user;
+  const c = d.config;
+  const rows = [
+    ['用户', esc(me.username) + (me.role==='admin' ? ' <span class="badge">管理员</span>' : '')],
+    ['驱动', esc(c.driver)],
+    ['账号 cookie/session', c.accountConfigured ? '<span class="badge">已配置</span>' : '<span class="badge warn">未配置（未导号）</span>'],
+    ['模型名', esc(c.model)],
+    ['累计调用', c.calls],
+    ['限流', d.rateLimitPerMin ? (d.rateLimitPerMin + ' 次/分钟') : '不限'],
+  ];
+  $('status').innerHTML = rows.map(r=>'<div class="row"><span class="k">'+r[0]+'</span><span>'+r[1]+'</span></div>').join('');
+  $('cfgModel').value = c.model || '';
+  $('cfgDriver').value = c.driver || 'mock';
+  $('keyPrefix').textContent = c.apiKeyPrefix ? c.apiKeyPrefix + '…' : '未设置';
+  $('adminSection').classList.toggle('hidden', me.role!=='admin');
+  if (me.role==='admin') loadAdmin();
+}
+async function saveConfig(){
+  try{
+    await api('/admin/api/me/config',{method:'POST',body:JSON.stringify({
+      model:$('cfgModel').value.trim(), driver:$('cfgDriver').value,
+      accountCookie:$('cfgCookie').value, accountSession:$('cfgSession').value})});
+    $('cfgCookie').value=''; $('cfgSession').value='';
+    $('cfgMsg').textContent='已保存。';
+    loadMe();
+  }catch(e){ $('cfgMsg').textContent='保存失败：'+e.message; }
+}
+async function clearAccount(){
+  try{
+    await api('/admin/api/me/config',{method:'POST',body:JSON.stringify({clearAccount:true})});
+    $('cfgMsg').textContent='已清除 cookie/session。';
+    loadMe();
+  }catch(e){ $('cfgMsg').textContent='清除失败：'+e.message; }
+}
+async function resetKey(){
+  if(!confirm('重置后旧 key 立即失效，确定？')) return;
+  try{
+    const d = await api('/admin/api/me/reset-key',{method:'POST',body:'{}'});
+    $('keyMsg').textContent='新 API Key（只显示这一次，请保存）：\n'+d.apiKey;
+    loadMe();
+  }catch(e){ $('keyMsg').textContent='重置失败：'+e.message; }
+}
+async function testChat(){
+  $('out').textContent='发送中…';
+  try{
+    const d = await api('/admin/api/me/test-chat',{method:'POST',body:JSON.stringify({message:$('testInput').value})});
+    $('out').textContent=d.content;
+  }catch(e){ $('out').textContent='失败：'+e.message; }
+}
+async function changePassword(){
+  try{
+    await api('/admin/api/me/password',{method:'POST',body:JSON.stringify({
+      oldPassword:$('oldPass').value, newPassword:$('newPass').value})});
+    $('oldPass').value=''; $('newPass').value='';
+    $('passMsg').textContent='密码已修改。';
+  }catch(e){ $('passMsg').textContent='修改失败：'+e.message; }
+}
+
+async function loadAdmin(){
+  const s = await api('/admin/api/admin/status');
+  $('adminStatus').innerHTML = [
+    ['服务', esc(s.service)], ['用户数', s.users], ['总调用', s.totalCalls], ['端口', s.port], ['说明', esc(s.note||'')],
+  ].map(r=>'<div class="row"><span class="k">'+r[0]+'</span><span>'+r[1]+'</span></div>').join('');
+  const d = await api('/admin/api/admin/users');
+  const head = '<tr><th>用户</th><th>角色</th><th>模型/驱动</th><th>账号</th><th>调用</th><th>限流/分钟</th><th>状态</th><th>操作</th></tr>';
+  const body = d.users.map(u=>'<tr>'+
+    '<td>'+esc(u.username)+'<br><span class="k">'+esc(u.apiKeyPrefix)+'…</span></td>'+
+    '<td>'+esc(u.role)+'</td>'+
+    '<td>'+esc(u.model)+'<br>'+esc(u.driver)+'</td>'+
+    '<td>'+(u.accountConfigured?'<span class="badge">已配置</span>':'<span class="badge warn">未配置</span>')+'</td>'+
+    '<td>'+u.calls+'</td>'+
+    '<td><input class="rateInput" id="rate-'+u.id+'" type="number" min="0" value="'+u.rateLimitPerMin+'"> '+
+      '<button class="small ghost" onclick="setRate('+u.id+')">保存</button></td>'+
+    '<td>'+(u.disabled?'<span class="badge off">已禁用</span>':'<span class="badge">正常</span>')+'</td>'+
+    '<td>'+(u.id===me.id?'':('<button class="small '+(u.disabled?'ghost':'danger')+'" onclick="setDisabled('+u.id+','+(!u.disabled)+')">'+(u.disabled?'启用':'禁用')+'</button>'))+'</td>'+
+  '</tr>').join('');
+  $('userList').innerHTML = '<table>'+head+body+'</table>';
+  const inv = await api('/admin/api/admin/invites');
+  $('inviteList').innerHTML = inv.invites.length
+    ? '<table><tr><th>生成时间</th><th>过期时间</th><th>状态</th></tr>'+
+      inv.invites.map(i=>'<tr><td>'+new Date(i.createdAt).toLocaleString()+'</td><td>'+new Date(i.expiresAt).toLocaleString()+'</td><td>'+
+        (i.usedBy ? '已用（'+esc(i.usedBy)+'）' : (i.expired ? '已过期' : '可用'))+'</td></tr>').join('')+'</table>'
+    : '<div class="msg">暂无邀请码</div>';
+}
+async function createInvite(){
+  try{
+    const d = await api('/admin/api/admin/invites',{method:'POST',body:'{}'});
+    $('inviteMsg').textContent='新邀请码（只显示这一次，7 天有效）：\n'+d.invite;
+    loadAdmin();
+  }catch(e){ $('inviteMsg').textContent='生成失败：'+e.message; }
+}
+async function setDisabled(id, disabled){
+  try{
+    await api('/admin/api/admin/users/'+id+'/disable',{method:'POST',body:JSON.stringify({disabled})});
+    loadAdmin();
+  }catch(e){ alert('操作失败：'+e.message); }
+}
+async function setRate(id){
+  try{
+    await api('/admin/api/admin/users/'+id+'/rate-limit',{method:'POST',body:JSON.stringify({
+      perMin:Number(document.getElementById('rate-'+id).value)})});
+    loadAdmin();
+  }catch(e){ alert('保存失败：'+e.message); }
+}
+
+// 启动：已有会话直接进主界面；无用户时显示初始化；否则登录/注册
+(async()=>{
+  try{ await api('/admin/api/me'); enterMain(); return; }catch(e){}
+  try{
+    const s = await api('/admin/api/bootstrap-status');
+    if (s.needsBootstrap) { $('bootstrapCard').classList.remove('hidden'); return; }
+  }catch(e){}
+  $('authCard').classList.remove('hidden');
+})();
+</script>
+</body>
+</html>

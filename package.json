@@ -1,0 +1,14 @@
+{
+  "description": "OpenAI-compatible API skeleton, multi-user, mock driver, no account imported",
+  "engines": {
+    "node": ">=22"
+  },
+  "name": "muse-api-skeleton",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test/smoke.mjs"
+  },
+  "type": "module",
+  "version": "0.2.0"
+}
