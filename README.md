@@ -14,18 +14,6 @@
 > - 若将来有人实现浏览器驱动去逆向网页版：上游改版即可能失效，账号有
 >   **封号风险**，只能用小号测试，绝不上主账号；优先使用官方 API。
 
-## 测试实例
-
-有一个公开的测试实例（邀请制注册，mock 驱动，未导号）：
-
-- 服务地址：https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech
-- 聊天页：https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/chat
-- 管理页：https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/admin
-- API Base URL：https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/v1
-
-测试实例仅供体验接口与页面，注册需要邀请码；不要在上面存放任何
-真实账号的 cookie/session 或重要数据，实例可能随时重置或离线。
-
 ## 功能
 
 - **OpenAI 兼容接口**：`GET /v1/models`、`POST /v1/chat/completions`
@@ -106,6 +94,18 @@ curl http://127.0.0.1:8010/health
 
 对外提供服务时建议套一层 HTTPS 反向代理（Nginx/Caddy 等），并限制
 管理页的访问来源。
+
+## 导入 Token 聊天
+
+1. 先在管理页拿到调用 API key：管理员初始化后部署 key 即初始调用 key；
+   普通用户注册成功时显示自己的调用 key（只显示一次，请保存）。
+2. 打开聊天页 `/chat`，点「导入 Token」，粘贴调用 API key 并连接。
+   Token 只存浏览器本地、只显示前缀，不回显完整值。
+3. 连接成功后选模型即可聊天（流式回复）；会话记录存浏览器本地，
+   可新建/删除会话。也可以先登录管理页，再打开聊天页直接聊，
+   无需导入 Token。
+4. 同一个调用 key 也可填到任何 OpenAI 兼容客户端（见下方 API
+   调用示例），管理页可一键复制配置。
 
 ## 配置说明
 

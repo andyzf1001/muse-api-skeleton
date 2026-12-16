@@ -19,20 +19,6 @@ Zero dependencies; Node.js >= 22 is all you need.
 >   risk **being banned**. Test only with throwaway accounts, never a
 >   primary account; prefer official APIs.
 
-## Test instance
-
-A public test instance is available (invite-only registration, mock
-driver, no account imported):
-
-- Service: https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech
-- Chat page: https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/chat
-- Admin UI: https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/admin
-- API base URL: https://8010-agq2wptml5xfnwp63fiqovdu6m.instabox.tech/v1
-
-The test instance is only for trying the API and pages; registration
-requires an invite code. Do not store any real account cookies/sessions
-or important data on it — it may be reset or go offline at any time.
-
 ## Features
 
 - **OpenAI-compatible API**: `GET /v1/models` and
@@ -120,6 +106,21 @@ curl http://127.0.0.1:8010/health
 
 For public exposure, put an HTTPS reverse proxy (Nginx/Caddy/etc.) in
 front and restrict access to the admin UI.
+
+## Chat by importing a token
+
+1. Get your call API key from the admin UI: after bootstrap, the
+   deployment key is the admin's initial call key; regular users get
+   their own call key at registration (shown once — save it).
+2. Open the chat page at `/chat`, click "Import Token", paste the
+   call API key, and connect. The token stays in your browser and is
+   shown masked (prefix only), never in full.
+3. Once connected, pick a model and chat (streaming replies).
+   Conversations are stored locally in the browser and can be
+   created/deleted. Alternatively, log in to the admin UI first and
+   open the chat page to chat directly, no token import needed.
+4. The same call key works in any OpenAI-compatible client (see API
+   examples below); the admin UI copies the config in one click.
 
 ## Configuration
 
