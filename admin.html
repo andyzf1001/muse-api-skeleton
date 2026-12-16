@@ -2,39 +2,79 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1220">
 <title>muse-api 骨架 · 管理</title>
 <style>
-body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#111827;color:#e5e7eb}
-.wrap{max-width:820px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:20px;margin:8px 0 4px}.sub{color:#9ca3af;font-size:13px;margin-bottom:16px}
-.card{background:#1f2937;border:1px solid #374151;border-radius:12px;padding:16px;margin-bottom:14px}
-.card h2{font-size:15px;margin:0 0 12px}
-label{display:block;font-size:13px;color:#9ca3af;margin:10px 0 4px}
-input,select,textarea{width:100%;box-sizing:border-box;background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:9px 10px;font-size:14px}
-button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer;margin:12px 8px 0 0}
-button.ghost{background:#374151}
-button.danger{background:#991b1b}
-button.small{padding:4px 10px;font-size:12px;margin:0 4px 0 0}
-.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #374151;font-size:14px}
-.row:last-child{border-bottom:0}.k{color:#9ca3af}
-.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:#065f46;color:#a7f3d0}
-.badge.warn{background:#92400e;color:#fde68a}
-.badge.off{background:#7f1d1d;color:#fecaca}
-#out{white-space:pre-wrap;background:#111827;border:1px solid #374151;border-radius:8px;padding:10px;min-height:60px;font-size:14px;margin-top:10px}
-.msg{font-size:13px;margin-top:8px;color:#93c5fd;white-space:pre-wrap;word-break:break-all}
-.hidden{display:none}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:6px 4px;border-bottom:1px solid #374151;vertical-align:top}
-th{color:#9ca3af;font-weight:normal}
-.rateInput{width:64px;display:inline-block;padding:4px 6px}
-.tabs button{background:#374151}.tabs button.on{background:#2563eb}
+:root{--bg:#f6f7fb;--panel:#fff;--panel2:#eef1f7;--text:#172033;--muted:#68738a;--line:#dde2ee;--accent:#2563eb;--accent2:#7c3aed;--danger:#dc2626;--ok-bg:#d1fae5;--ok:#065f46;--warn-bg:#fef3c7;--warn:#92400e;--off-bg:#fee2e2;--off:#991b1b;--shadow:0 10px 30px rgba(23,32,51,.08)}
+html[data-theme=dark]{--bg:#0d1220;--panel:#161d2e;--panel2:#1e2740;--text:#e7ebf5;--muted:#94a0ba;--line:#2a3450;--accent:#3b82f6;--accent2:#a78bfa;--danger:#b91c1c;--ok-bg:#064e3b;--ok:#a7f3d0;--warn-bg:#78350f;--warn:#fde68a;--off-bg:#7f1d1d;--off:#fecaca;--shadow:0 10px 30px rgba(0,0,0,.35)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:15px}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px calc(56px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+h1{font-size:24px;line-height:1.3;margin:0;font-weight:700;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);font-size:14px;line-height:1.7;margin:6px 0 22px}
+.sub a{color:var(--accent);text-decoration:none;font-weight:600;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:17px;line-height:1.4;margin:0 0 6px}
+label{display:block;font-size:13px;color:var(--muted);margin:16px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none}
+textarea{resize:vertical;line-height:1.55}
+#cfgCookie,#cfgSession,#cfgPreview{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:var(--panel2)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+button{font:inherit;font-size:15px;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;background:var(--accent);color:#fff;white-space:nowrap;line-height:1.35}
+button:active{opacity:.85}
+button.ghost{background:var(--panel2);color:var(--text)}
+button.danger{background:var(--danger)}
+button.small{padding:7px 12px;font-size:13px;border-radius:9px}
+button.block{width:100%}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btnrow button{flex:1 1 auto}
+.copyGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.copyGrid button{padding:11px 8px;font-size:14px;min-width:0}
+.tabs{display:flex;gap:4px;background:var(--panel2);border-radius:13px;padding:4px;margin-bottom:8px}
+.tabs button{flex:1;background:transparent;color:var(--muted);padding:10px 8px}
+.tabs button.on{background:var(--panel);color:var(--text);font-weight:600;box-shadow:var(--shadow)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--muted);flex:0 0 auto}
+.row>span:last-child{text-align:right;min-width:0;word-break:break-all}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;line-height:1.5;background:var(--ok-bg);color:var(--ok);white-space:nowrap}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.off{background:var(--off-bg);color:var(--off)}
+#out{white-space:pre-wrap;word-break:break-word;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:64px;font-size:15px;margin-top:14px}
+#out:empty{display:none}
+.msg{font-size:14px;margin-top:14px;color:var(--accent);background:var(--panel2);border-radius:12px;padding:11px 14px;white-space:pre-wrap;word-break:break-all;line-height:1.6}
+.msg:empty{display:none}
+.hidden{display:none!important}
+#userList,#inviteList{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+table{width:100%;min-width:580px;border-collapse:collapse;font-size:13px;line-height:1.55}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+th{color:var(--muted);font-weight:500}
+td .k{color:var(--muted)}
+.rateInput{width:72px;display:inline-block;padding:7px 8px;font-size:14px;border-radius:9px;vertical-align:middle}
+#themeBtn{flex:0 0 auto}
+@media(min-width:640px){
+ .wrap{padding:36px 24px 72px}
+ .card{padding:24px}
+ .copyGrid{grid-template-columns:repeat(3,1fr)}
+}
 </style>
+<script>
+// 与聊天页共用主题（localStorage 同键），首屏前定好避免闪烁
+(function(){var t=null;try{t=localStorage.getItem('muse-chat-theme')}catch(e){}
+ if(t)document.documentElement.dataset.theme=t;
+ else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';})();
+function toggleTheme(){var n=document.documentElement.dataset.theme==='dark'?'light':'dark';
+ document.documentElement.dataset.theme=n;try{localStorage.setItem('muse-chat-theme',n)}catch(e){}}
+</script>
 </head>
 <body>
 <div class="wrap">
-<h1>muse-api 骨架管理</h1>
-<div class="sub">骨架测试版，未导号。多用户管理：每人独立配置与调用 key，账号 cookie/session 自己填、加密存、不回显。注册为邀请制。 <a href="/chat" style="color:#93c5fd">打开聊天页 →</a></div>
+<div class="top"><h1>muse-api 骨架管理</h1><button class="ghost small" id="themeBtn" onclick="toggleTheme()">深/浅色</button></div>
+<div class="sub">骨架测试版，未导号。多用户管理：每人独立配置与调用 key，账号 cookie/session 自己填、加密存、不回显。注册为邀请制。 <a href="/chat">打开聊天页 →</a></div>
 
 <div class="card hidden" id="bootstrapCard">
 <h2>首次初始化管理员</h2>
@@ -44,7 +84,7 @@ th{color:#9ca3af;font-weight:normal}
 <input id="bootUser" autocomplete="username">
 <label>管理员密码（至少 8 位）</label>
 <input type="password" id="bootPass" autocomplete="new-password">
-<button onclick="bootstrap()">创建管理员</button>
+<div class="btnrow"><button class="block" onclick="bootstrap()">创建管理员</button></div>
 <div class="msg" id="bootMsg"></div>
 </div>
 
@@ -58,7 +98,7 @@ th{color:#9ca3af;font-weight:normal}
 <input id="loginUser" autocomplete="username">
 <label>密码</label>
 <input type="password" id="loginPass" autocomplete="current-password">
-<button onclick="login()">登录</button>
+<div class="btnrow"><button class="block" onclick="login()">登录</button></div>
 </div>
 <div id="registerForm" class="hidden">
 <label>邀请码</label>
@@ -67,7 +107,7 @@ th{color:#9ca3af;font-weight:normal}
 <input id="regUser" autocomplete="username">
 <label>密码（至少 8 位）</label>
 <input type="password" id="regPass" autocomplete="new-password">
-<button onclick="register()">注册</button>
+<div class="btnrow"><button class="block" onclick="register()">注册</button></div>
 </div>
 <div class="msg" id="authMsg"></div>
 </div>
@@ -76,8 +116,7 @@ th{color:#9ca3af;font-weight:normal}
 <div class="card">
 <h2>我的状态</h2>
 <div id="status"></div>
-<button class="ghost" onclick="loadMe()">刷新</button>
-<button class="ghost" onclick="logout()">退出登录</button>
+<div class="btnrow"><button class="ghost" onclick="loadMe()">刷新</button><button class="ghost" onclick="logout()">退出登录</button></div>
 </div>
 
 <div class="card">
@@ -93,15 +132,14 @@ th{color:#9ca3af;font-weight:normal}
 <textarea id="cfgCookie" rows="3" placeholder="以后导号时粘贴到这里"></textarea>
 <label>账号 Session（自己填，留空不改，加密存不回显）</label>
 <textarea id="cfgSession" rows="2" placeholder="以后导号时粘贴到这里"></textarea>
-<button onclick="saveConfig()">保存配置</button>
-<button class="ghost" onclick="clearAccount()">清除已存 cookie/session</button>
+<div class="btnrow"><button onclick="saveConfig()">保存配置</button><button class="ghost" onclick="clearAccount()">清除已存 cookie/session</button></div>
 <div class="msg" id="cfgMsg"></div>
 </div>
 
 <div class="card">
 <h2>我的调用 API Key</h2>
 <div class="row"><span class="k">当前 key 前缀</span><span id="keyPrefix"></span></div>
-<button class="danger" onclick="resetKey()">重置 key（旧 key 立即失效）</button>
+<div class="btnrow"><button class="danger block" onclick="resetKey()">重置 key（旧 key 立即失效）</button></div>
 <div class="msg" id="keyMsg"></div>
 </div>
 
@@ -110,7 +148,7 @@ th{color:#9ca3af;font-weight:normal}
 <div class="row"><span class="k">Base URL</span><span id="cfgBaseUrl"></span></div>
 <div class="row"><span class="k">Model</span><span id="cfgModelName"></span></div>
 <div class="row"><span class="k">API Key</span><span id="cfgKeyState"></span></div>
-<div>
+<div class="copyGrid">
 <button class="ghost" onclick="copyText(baseUrl(),'Base URL')">复制 Base URL</button>
 <button class="ghost" onclick="copyText(myModel,'Model')">复制 Model</button>
 <button class="ghost" onclick="copyText(configJson(),'配置 JSON')">复制配置 JSON</button>
@@ -127,7 +165,7 @@ th{color:#9ca3af;font-weight:normal}
 <h2>接口测试</h2>
 <label>发一条消息（走我的驱动配置）</label>
 <input id="testInput" value="你好，测试一下">
-<button onclick="testChat()">发送</button>
+<div class="btnrow"><button class="block" onclick="testChat()">发送</button></div>
 <div id="out"></div>
 </div>
 
@@ -137,7 +175,7 @@ th{color:#9ca3af;font-weight:normal}
 <input type="password" id="oldPass" autocomplete="current-password">
 <label>新密码（至少 8 位）</label>
 <input type="password" id="newPass" autocomplete="new-password">
-<button onclick="changePassword()">修改密码</button>
+<div class="btnrow"><button class="block" onclick="changePassword()">修改密码</button></div>
 <div class="msg" id="passMsg"></div>
 </div>
 
@@ -145,11 +183,11 @@ th{color:#9ca3af;font-weight:normal}
 <div class="card">
 <h2>管理员 · 全局状态</h2>
 <div id="adminStatus"></div>
-<button class="ghost" onclick="loadAdmin()">刷新</button>
+<div class="btnrow"><button class="ghost block" onclick="loadAdmin()">刷新</button></div>
 </div>
 <div class="card">
 <h2>管理员 · 邀请码</h2>
-<button onclick="createInvite()">生成邀请码（7 天有效）</button>
+<div class="btnrow"><button class="block" onclick="createInvite()">生成邀请码（7 天有效）</button></div>
 <div class="msg" id="inviteMsg"></div>
 <div id="inviteList"></div>
 </div>
