@@ -84,7 +84,7 @@ function toggleTheme(){var n=document.documentElement.dataset.theme==='dark'?'li
 <input id="bootUser" autocomplete="username">
 <label>管理员密码（至少 8 位）</label>
 <input type="password" id="bootPass" autocomplete="new-password">
-<div class="btnrow"><button class="block" onclick="bootstrap()">创建管理员</button></div>
+<div class="btnrow"><button class="block" id="bootBtn" onclick="bootstrap()">创建管理员</button></div>
 <div class="msg" id="bootMsg"></div>
 </div>
 
@@ -247,11 +247,24 @@ function showAuth(which){
   $('tabRegister').classList.toggle('on', which==='register');
 }
 async function bootstrap(){
+  const btn = $('bootBtn');
+  if (btn.disabled) return;
+  // 手机粘贴 key 常带首尾/内部空白，先清掉再发，避免和上次相同的报错看起来像没反应
+  const key = $('bootKey').value.replace(/\s+/g,'');
+  if (!key) { $('bootMsg').textContent='请先填部署 Key。'; return; }
+  btn.disabled = true;
+  btn.textContent = '创建中…';
+  $('bootMsg').textContent = '正在创建管理员，请稍等…';
   try{
     await api('/admin/api/bootstrap',{method:'POST',body:JSON.stringify({
-      key:$('bootKey').value, username:$('bootUser').value.trim(), password:$('bootPass').value})});
+      key, username:$('bootUser').value.trim(), password:$('bootPass').value})});
+    $('bootMsg').textContent='创建成功，正在进入…';
     enterMain();
-  }catch(e){ $('bootMsg').textContent='初始化失败：'+e.message; }
+  }catch(e){
+    $('bootMsg').textContent='初始化失败：'+e.message;
+    btn.disabled = false;
+    btn.textContent = '创建管理员';
+  }
 }
 async function login(){
   try{

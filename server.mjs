@@ -310,7 +310,7 @@ const server = http.createServer(async (req, res) => {
         if (q.userCount.get().n > 0) return apiError(res, 409, 'already initialized');
         const payload = await readJson(req);
         if (!payload) return apiError(res, 400, 'invalid JSON body');
-        if (!timingEqualStr(payload.key || '', BOOTSTRAP_KEY)) {
+        if (!timingEqualStr(String(payload.key || '').replace(/\s+/g, ''), BOOTSTRAP_KEY)) {
           return apiError(res, 401, 'invalid bootstrap key', 'authentication_error');
         }
         const username = String(payload.username || '').trim();
